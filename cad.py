@@ -69,7 +69,6 @@ def preview(path, port, no_browser):
             )
 
         python_filter = PythonFilter(ignore_dirs=["cad-env", "outputs", ".direnv"])
-        # Create watcher before first build so saves during a build aren't lost.
         changes = watch(Path.cwd(), watch_filter=python_filter, debounce=300)
         rebuild()
         for _ in changes:

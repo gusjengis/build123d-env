@@ -11,7 +11,7 @@
         let
           pkgs = import nixpkgs { inherit system; };
           libraries = with pkgs; [
-            stdenv.cc.cc zlib libGL libGLU glib fontconfig freetype
+            stdenv.cc.cc zlib expat libGL libGLU glib fontconfig freetype
             libx11 libxext libxrender libice libsm libxi libxt
           ];
         in {
