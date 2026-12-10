@@ -17,7 +17,7 @@
         in {
           default = pkgs.mkShell {
             packages = with pkgs; [
-              python312 uv ruff
+              python312 uv ruff basedpyright
               (writeShellScriptBin "cad" ''exec python ${./cad.py} "$@"'')
             ];
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libraries;

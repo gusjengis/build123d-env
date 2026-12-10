@@ -1,7 +1,8 @@
 # Reusable build123d environment
 
 Linux Nix development shell for Python 3.12, build123d 0.14, OCP Viewer 1.3,
-save-to-refresh preview, STEP/STL export, and Ruff. No editor extension required.
+save-to-refresh preview, STEP/STL export, Ruff, and the basedpyright Python
+language server. No editor extension required for viewing models.
 
 Nix pins system tools and native libraries in `flake.lock`. `pyproject.toml` and
 `uv.lock` pin Python dependencies, including wheel hashes. On shell entry,
@@ -23,7 +24,14 @@ Add this repository as a `cad-env` Git submodule. A project root `flake.nix`:
 
 Use a recent Nix with self-submodule support (tested on 2.34). For older Nix,
 omit `inputs.self.submodules` and use `nix develop '.?submodules=1'` explicitly.
-Create `.envrc` containing `use flake`, then run `direnv allow`. The host needs
+Link the shared direnv configuration at the project root, then approve it:
+
+```sh
+ln -s cad-env/.envrc .envrc
+direnv allow
+```
+
+The host needs
 a direnv shell hook and nix-direnv; both are already installed on this machine.
 Alternatively run `nix develop`. Stage new flake files before using Nix.
 
@@ -58,17 +66,17 @@ For dependency changes, enter `nix develop`, edit `pyproject.toml`, then run
 run `nix flake update cad-env` in the parent to refresh its inherited Nix lock,
 then `direnv reload`.
 
-## Verify
+## Python editor support
 
-```sh
-nix develop --command python tests/smoke.py
-nix develop --command ruff check cad.py tests/smoke.py
-```
-
-Smoke test covers blank models, solid geometry, STEP/STL output, served viewer
-HTML, model delivery over the browser WebSocket, save refresh, imported-module
-refresh, syntax-error recovery, reopened browser tabs, and server shutdown.
-It uses a simulated browser connection; it doesn't test GPU rendering.
+The shell provides `basedpyright-langserver` for completion, hover documentation,
+signature help, navigation, and diagnostics. Configure your editor's LSP client
+to use the project's `.venv/bin/python` interpreter. This machine's Neovim does
+that automatically and loads direnv even when started outside an interactive shell.
+Restart Neovim after changing its configuration. In Python buffers, use
+Ctrl-Space for completion, `K` for hover, Ctrl-S in insert mode for signature
+help, `gd` for definition, and `<leader>ca` for available code actions.
+`:LspInfo` shows attached servers. Ruff supplies lint fixes and import actions;
+not every cursor position has a code action.
 
 Docs: [build123d](https://build123d.readthedocs.io/en/latest/),
 [OCP Viewer](https://bernhard-42.github.io/ocp_viewer_docs/).
