@@ -2,15 +2,16 @@
 
 import argparse
 import os
-from pathlib import Path
 import runpy
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 import webbrowser
+from pathlib import Path
 
 
 def execute(path, action, port=3939, output=Path("outputs")):
@@ -40,10 +41,24 @@ def preview(path, port, no_browser):
 
     # Never attach to or stop an unrelated server.
     with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("127.0.0.1", port))
+    refresh = threading.Event()
     server = subprocess.Popen(
-        [sys.executable, "-m", "ocp_viewer", "--host", "127.0.0.1", "--port", str(port)]
+        [sys.executable, "-u", "-m", "ocp_viewer", "--host", "127.0.0.1", "--port", str(port)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
+
+    def relay():
+        for line in server.stdout:
+            print(line, end="", flush=True)
+            # OCP Viewer 1.3 doesn't retain models for newly connected tabs.
+            if "Browser as viewer client registered" in line:
+                refresh.set()
+
+    threading.Thread(target=relay, daemon=True).start()
     url = f"http://127.0.0.1:{port}"
     try:
         for _ in range(200):
@@ -68,13 +83,23 @@ def preview(path, port, no_browser):
                 env={**os.environ, "PYTHONUNBUFFERED": "1"},
             )
 
-        python_filter = PythonFilter(ignore_dirs=["cad-env", "outputs", ".direnv"])
-        changes = watch(Path.cwd(), watch_filter=python_filter, debounce=300)
-        rebuild()
-        for _ in changes:
+        python_filter = PythonFilter()
+
+        def project_python(change, filename):
+            relative = Path(filename).relative_to(Path.cwd())
+            return not {"cad-env", "outputs", ".direnv"}.intersection(relative.parts) and python_filter(change, filename)
+
+        changes = watch(
+            Path.cwd(), watch_filter=project_python, debounce=300,
+            yield_on_timeout=True, rust_timeout=500,
+        )
+        refresh.set()
+        for changed in changes:
             if server.poll() is not None:
                 raise RuntimeError("Viewer exited")
-            rebuild()
+            if changed or refresh.is_set():
+                refresh.clear()
+                rebuild()
     finally:
         server.terminate()
         try:

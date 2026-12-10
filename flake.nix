@@ -16,7 +16,10 @@
           ];
         in {
           default = pkgs.mkShell {
-            packages = with pkgs; [ python312 uv ruff ];
+            packages = with pkgs; [
+              python312 uv ruff
+              (writeShellScriptBin "cad" ''exec python ${./cad.py} "$@"'')
+            ];
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libraries;
             UV_PYTHON_DOWNLOADS = "never";
             shellHook = ''
@@ -25,8 +28,6 @@
               uv sync --project "$CAD_ENV_SOURCE" --frozen --python ${pkgs.python312}/bin/python3 || return
               export VIRTUAL_ENV="$UV_PROJECT_ENVIRONMENT"
               export PATH="$VIRTUAL_ENV/bin:$PATH"
-              cad() { python "$CAD_ENV_SOURCE/cad.py" "$@"; }
-              export -f cad
               echo "CAD ready: cad watch model.py | cad run model.py | cad export model.py"
             '';
           };
