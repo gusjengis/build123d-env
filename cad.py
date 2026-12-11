@@ -45,7 +45,7 @@ def preview(path, port, no_browser):
         probe.bind(("127.0.0.1", port))
     refresh = threading.Event()
     server = subprocess.Popen(
-        [sys.executable, "-u", "-m", "ocp_viewer", "--host", "127.0.0.1", "--port", str(port)],
+        [sys.executable, "-u", "-m", "ocp_viewer", "--host", "127.0.0.1", "--port", str(port), "--perspective"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
